@@ -192,7 +192,7 @@ export async function initUpdater(): Promise<void> {
   });
 
   // Modo de prueba para verificar la UI de inmediato
-  (window as any).__testUpdateAvailable = (version = "1.2.4") => {
+  (window as any).__testUpdateAvailable = (version = "1.5.9") => {
     console.log("[updater test] Disparando notificación de prueba con versión:", version);
     mostrarNotificacionActualizacion(version, true);
   };

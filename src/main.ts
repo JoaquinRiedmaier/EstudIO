@@ -17,6 +17,25 @@ import { TableCell } from "@tiptap/extension-table-cell";
 import { TableHeader } from "@tiptap/extension-table-header";
 import { Markdown } from "@tiptap/markdown";
 import Highlight from "@tiptap/extension-highlight";
+import TextAlign from "@tiptap/extension-text-align";
+import { FindAndReplace } from "@tiptap/extension-find-and-replace";
+import { CharacterCount, Placeholder, Selection } from "@tiptap/extensions";
+import FileHandler from "@tiptap/extension-file-handler";
+import {
+  TableOfContents,
+  getHeadlineLevel,
+  getHierarchicalIndexes,
+} from "@tiptap/extension-table-of-contents";
+import {
+  createFindAndReplaceController,
+  createTocController,
+  handleDroppedFiles,
+  setupDropZoneFeedback,
+  updateAlignToolbarState,
+  updateEditorWordCount,
+  type FindAndReplaceController,
+  type TocController,
+} from "./editorTools";
 import { marked } from "marked";
 import TurndownService from "turndown";
 // @ts-ignore
@@ -43,6 +62,31 @@ turndownService.addRule("preserve-image-dims", {
   },
   replacement: (_content: string, node: any) => {
     return node.outerHTML;
+  },
+});
+
+turndownService.addRule("preserve-text-align", {
+  filter: (node: any) => {
+    const tag = node.nodeName;
+    if (
+      tag !== "P" &&
+      tag !== "H1" &&
+      tag !== "H2" &&
+      tag !== "H3" &&
+      tag !== "H4" &&
+      tag !== "H5" &&
+      tag !== "H6"
+    ) {
+      return false;
+    }
+    const align = node.style?.textAlign;
+    return align === "center" || align === "right" || align === "justify";
+  },
+  replacement: (_content: string, node: any) => {
+    const tag = node.nodeName.toLowerCase();
+    const align = node.style.textAlign;
+    // Conserva innerHTML para no perder marcas inline (<mark>, <strong>, etc.) dentro del bloque alineado
+    return `\n\n<${tag} style="text-align: ${align}">${node.innerHTML}</${tag}>\n\n`;
   },
 });
 
@@ -125,6 +169,8 @@ let eventosCache: Evento[] = [];
 let slotsCache: SlotHorario[] = [];
 let currentCalendarDate = new Date();
 let editorInstancia: Editor | null = null;
+let findController: FindAndReplaceController | null = null;
+let tocController: TocController | null = null;
 let currentEditPath: string = "";
 let currentEditCodigo: number | null = null;
 let materiaToDelete: string | null = null;
@@ -1224,13 +1270,49 @@ function initTipTapEditor(): Editor | null {
         element: container,
         extensions: [
           CustomPasteExtension,
-          StarterKit,
+          StarterKit.configure({
+            dropcursor: {
+              color: "var(--accent)",
+              width: 2,
+            },
+          }),
           TabExtension,
           Table.configure({ resizable: true }),
           TableRow,
           TableHeader,
           TableCell,
           Highlight.configure({ multicolor: true }),
+          TextAlign.configure({
+            types: ["heading", "paragraph"],
+          }),
+          FindAndReplace.configure({
+            searchDebounceMs: 0,
+            injectCSS: false,
+          }),
+          Placeholder.configure({
+            placeholder: "Empieza a escribir tus apuntes…",
+          }),
+          CharacterCount,
+          Selection,
+          FileHandler.configure({
+            onDrop: (currentEditor, files, pos) => {
+              void handleDroppedFiles(currentEditor, files, pos, {
+                getCurrentEditPath: () => currentEditPath,
+                showToast,
+              });
+            },
+          }),
+          TableOfContents.configure({
+            anchorTypes: ["heading"],
+            scrollParent: () =>
+              document.querySelector<HTMLElement>("#tiptap-editor .ProseMirror") ??
+              window,
+            getLevel: getHeadlineLevel,
+            getIndex: getHierarchicalIndexes,
+            onUpdate: (anchors) => {
+              tocController?.render(anchors);
+            },
+          }),
           Image.configure({
             resize: {
               enabled: true,
@@ -1242,8 +1324,13 @@ function initTipTapEditor(): Editor | null {
         content: "",
         onTransaction: () => {
           updateToolbarActiveStates();
+          if (editorInstancia) {
+            updateEditorWordCount(editorInstancia);
+            findController?.syncState(editorInstancia);
+          }
         },
       });
+      updateEditorWordCount(editorInstancia);
     }
   } catch (e) {
     console.error("Error al inicializar Tiptap Editor:", e);
@@ -1252,6 +1339,21 @@ function initTipTapEditor(): Editor | null {
 }
 
 function setupEditor() {
+  const toolsCtx = {
+    getEditor: () => editorInstancia,
+    getCurrentEditPath: () => currentEditPath,
+    isEditorViewActive: () =>
+      Boolean(
+        currentEditPath &&
+          editorInstancia &&
+          currentEditCodigo !== null &&
+          document.getElementById("view-editor-apunte")?.classList.contains("active"),
+      ),
+    showToast,
+  };
+  findController = createFindAndReplaceController(toolsCtx);
+  tocController = createTocController(toolsCtx);
+  setupDropZoneFeedback();
 
   // Pre-inicializar TipTap en segundo plano para apertura inmediata de apuntes
   if ("requestIdleCallback" in window) {
@@ -1343,6 +1445,9 @@ function setupEditor() {
 
   btnExportarMenu?.addEventListener("click", (e) => {
     e.stopPropagation();
+    tableDropdownContent?.classList.remove("show");
+    alignDropdownContent?.classList.remove("show");
+    tableGridPicker?.classList.remove("show");
     dropdownContent?.classList.toggle("show");
   });
 
@@ -1351,7 +1456,21 @@ function setupEditor() {
 
   btnTableMenu?.addEventListener("click", (e) => {
     e.stopPropagation();
+    dropdownContent?.classList.remove("show");
+    alignDropdownContent?.classList.remove("show");
+    tableGridPicker?.classList.remove("show");
     tableDropdownContent?.classList.toggle("show");
+  });
+
+  const btnAlignMenu = document.getElementById("btn-align-menu");
+  const alignDropdownContent = document.getElementById("align-dropdown-content");
+
+  btnAlignMenu?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    dropdownContent?.classList.remove("show");
+    tableDropdownContent?.classList.remove("show");
+    tableGridPicker?.classList.remove("show");
+    alignDropdownContent?.classList.toggle("show");
   });
 
   // ── Table Grid Picker ────────────────────────────────────────────────────
@@ -1387,6 +1506,9 @@ function setupEditor() {
 
   btnInsertTable?.addEventListener("click", (e) => {
     e.stopPropagation();
+    dropdownContent?.classList.remove("show");
+    tableDropdownContent?.classList.remove("show");
+    alignDropdownContent?.classList.remove("show");
     tableGridPicker?.classList.toggle("show");
     if (tableGridPicker?.classList.contains("show")) {
       updateGridHighlight(1, 1);
@@ -1419,6 +1541,11 @@ function setupEditor() {
     if (!btnTableMenu?.contains(e.target as Node)) {
       if (tableDropdownContent?.classList.contains("show")) {
         tableDropdownContent.classList.remove("show");
+      }
+    }
+    if (!btnAlignMenu?.contains(e.target as Node)) {
+      if (alignDropdownContent?.classList.contains("show")) {
+        alignDropdownContent.classList.remove("show");
       }
     }
     if (!btnInsertTable?.closest(".table-insert-wrapper")?.contains(e.target as Node)) {
@@ -1576,6 +1703,22 @@ function setupEditor() {
           case "paragraph":
             chain.setParagraph().run();
             break;
+          case "alignLeft":
+            chain.unsetTextAlign().run();
+            alignDropdownContent?.classList.remove("show");
+            break;
+          case "alignCenter":
+            chain.toggleTextAlign("center").run();
+            alignDropdownContent?.classList.remove("show");
+            break;
+          case "alignRight":
+            chain.toggleTextAlign("right").run();
+            alignDropdownContent?.classList.remove("show");
+            break;
+          case "alignJustify":
+            chain.toggleTextAlign("justify").run();
+            alignDropdownContent?.classList.remove("show");
+            break;
           case "bulletList":
             chain.toggleBulletList().run();
             break;
@@ -1685,7 +1828,7 @@ function updateToolbarActiveStates() {
   const buttons = toolbar.querySelectorAll(".toolbar-btn");
   buttons.forEach((btn) => {
     const command = btn.getAttribute("data-command");
-    if (!command) return;
+    if (!command || command.startsWith("align")) return;
 
     let isActive = false;
     switch (command) {
@@ -1734,6 +1877,8 @@ function updateToolbarActiveStates() {
     }
   });
 
+  updateAlignToolbarState(editor, toolbar);
+
   // Update selected highlight color swatch styling
   const isHighlightActive = editor.isActive("highlight");
   const highlightAttrs = editor.getAttributes("highlight");
@@ -1754,6 +1899,7 @@ function updateToolbarActiveStates() {
 }
 
 function cerrarEditor() {
+  findController?.close(false);
   // Detener grabación si está activa
   if (grabacionActiva) {
     detenerGrabacion(true).catch(() => {});
@@ -1771,6 +1917,7 @@ function cerrarEditor() {
   actualizarToggleDriveUI(false);
   if (editorInstancia) {
     editorInstancia.commands.setContent("");
+    updateEditorWordCount(editorInstancia);
   }
 
   const appContainer = document.querySelector(".app-container");
@@ -2819,6 +2966,9 @@ async function abrirEditor(apunte: Apunte) {
         const finalHtmlContent = doc.body.innerHTML;
 
         editor.commands.setContent(finalHtmlContent);
+        editor.commands.updateTableOfContents();
+        updateEditorWordCount(editor);
+        tocController?.syncResponsiveDefault();
       } else {
         console.error("editorInstancia es null, no se pudo establecer el valor.");
       }
@@ -2981,6 +3131,8 @@ async function sincronizarApuntesAlInicio() {
               }
             });
             editorInstancia.commands.setContent(doc.body.innerHTML);
+            editorInstancia.commands.updateTableOfContents();
+            updateEditorWordCount(editorInstancia);
             showToast("El apunte en edición se actualizó con los cambios de Google Drive", "success");
           } catch (e) {
             console.error("Error al recargar apunte abierto tras sincronización:", e);

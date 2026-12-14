@@ -125,7 +125,7 @@
               <polyline points="17 8 12 3 7 8"/>
               <line x1="12" y1="3" x2="12" y2="15"/>
             </svg>
-            <span id="update-pill-text">v1.4.9 disponible</span>
+            <span id="update-pill-text">v1.5.9 disponible</span>
           </button>
 
           <button id="btn-cloud-sync-status" class="btn-cloud-sync cloud-status-unlinked" title="Google Drive no conectado" aria-label="Estado de sincronización en la nube">
@@ -575,6 +575,61 @@
                 style="font-weight: 700; font-family: var(--font-sans); font-size: 0.85rem;">P</button>
               <div class="toolbar-divider"
                 style="width: 1px; height: 1.5rem; background: var(--panel-border); margin: 0 0.25rem;"></div>
+              <div class="dropdown align-actions" style="position: relative; display: inline-block;">
+                <button type="button" class="toolbar-btn align-menu-btn" id="btn-align-menu" title="Alineación de texto"
+                  aria-label="Alineación de texto">
+                  <svg id="icon-align-current" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="21" y1="6" x2="3" y2="6" />
+                    <line x1="15" y1="12" x2="3" y2="12" />
+                    <line x1="17" y1="18" x2="3" y2="18" />
+                  </svg>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    style="opacity: 0.7;">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+                <div id="align-dropdown-content" class="dropdown-content align-dropdown-content">
+                  <button type="button" class="toolbar-btn" data-command="alignLeft"
+                    title="Alinear a la izquierda (Ctrl+Shift+L)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="21" y1="6" x2="3" y2="6" />
+                      <line x1="15" y1="12" x2="3" y2="12" />
+                      <line x1="17" y1="18" x2="3" y2="18" />
+                    </svg>
+                  </button>
+                  <button type="button" class="toolbar-btn" data-command="alignCenter" title="Centrar (Ctrl+Shift+E)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="21" y1="6" x2="3" y2="6" />
+                      <line x1="17" y1="12" x2="7" y2="12" />
+                      <line x1="19" y1="18" x2="5" y2="18" />
+                    </svg>
+                  </button>
+                  <button type="button" class="toolbar-btn" data-command="alignRight"
+                    title="Alinear a la derecha (Ctrl+Shift+R)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="21" y1="6" x2="3" y2="6" />
+                      <line x1="21" y1="12" x2="9" y2="12" />
+                      <line x1="21" y1="18" x2="7" y2="18" />
+                    </svg>
+                  </button>
+                  <button type="button" class="toolbar-btn" data-command="alignJustify"
+                    title="Justificar (Ctrl+Shift+J)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="3" y1="6" x2="21" y2="6" />
+                      <line x1="3" y1="12" x2="21" y2="12" />
+                      <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div class="toolbar-divider"
+                style="width: 1px; height: 1.5rem; background: var(--panel-border); margin: 0 0.25rem;"></div>
               <button type="button" class="toolbar-btn" data-command="bulletList" title="Lista con Viñetas">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
                   stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -683,12 +738,103 @@
                   <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
                 </svg>
               </button>
+              <div class="toolbar-utility-group">
+                <button type="button" class="toolbar-btn" id="btn-toggle-find"
+                  title="Buscar y reemplazar (Ctrl+F / Ctrl+H)" aria-label="Buscar y reemplazar">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                </button>
+                <button type="button" class="toolbar-btn" id="btn-toggle-toc"
+                  title="Mostrar/Ocultar índice del documento" aria-label="Índice del documento">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 6H3" />
+                    <path d="M15 12H3" />
+                    <path d="M17 18H3" />
+                    <path d="M21 12v6" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <!-- Lista de Grabaciones del Apunte -->
             <div id="editor-audio-recordings-list" style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0; margin: 0;"></div>
-            <!-- Tiptap Editor Container -->
-            <div id="tiptap-editor"
-              style="flex: 1; min-height: 150px; border: 1px solid var(--panel-border); border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-document);">
+            <!-- Editor Workspace: Editor + Find Bar + Status Bar + TOC Sidebar -->
+            <div id="editor-workspace" class="editor-workspace">
+              <div class="editor-main-column">
+                <!-- Floating Find & Replace Bar -->
+                <div id="editor-find-bar" class="editor-find-bar" hidden role="dialog" aria-label="Buscar y reemplazar">
+                  <div class="find-bar-row">
+                    <button type="button" id="btn-find-toggle-replace" class="find-icon-btn"
+                      title="Mostrar/Ocultar reemplazar (Ctrl+H)" aria-label="Alternar reemplazar" aria-expanded="false">
+                      <svg class="find-chevron-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <polyline points="9 18 15 12 9 6" />
+                      </svg>
+                    </button>
+                    <input type="text" id="find-input" class="find-input" placeholder="Buscar…" autocomplete="off"
+                      spellcheck="false" />
+                    <span id="find-counter" class="find-counter" aria-live="polite"></span>
+                    <div class="find-flags">
+                      <button type="button" id="btn-find-case" class="find-flag-btn"
+                        title="Distinguir mayúsculas y minúsculas" aria-pressed="false">Aa</button>
+                      <button type="button" id="btn-find-word" class="find-flag-btn" title="Palabra completa"
+                        aria-pressed="false">\b</button>
+                      <button type="button" id="btn-find-regex" class="find-flag-btn" title="Expresión regular"
+                        aria-pressed="false">.*</button>
+                    </div>
+                    <button type="button" id="btn-find-prev" class="find-icon-btn"
+                      title="Coincidencia anterior (Shift+Enter)" aria-label="Coincidencia anterior">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="18 15 12 9 6 15" />
+                      </svg>
+                    </button>
+                    <button type="button" id="btn-find-next" class="find-icon-btn" title="Siguiente coincidencia (Enter)"
+                      aria-label="Siguiente coincidencia">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
+                    </button>
+                    <button type="button" id="btn-find-close" class="find-icon-btn" title="Cerrar (Esc)"
+                      aria-label="Cerrar búsqueda">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div id="find-replace-row" class="find-bar-row find-replace-row" hidden>
+                    <span class="find-replace-spacer" aria-hidden="true"></span>
+                    <input type="text" id="replace-input" class="find-input" placeholder="Reemplazar por…"
+                      autocomplete="off" spellcheck="false" />
+                    <button type="button" id="btn-replace-one" class="find-action-btn"
+                      title="Reemplazar coincidencia actual (Enter)">Reemplazar</button>
+                    <button type="button" id="btn-replace-all" class="find-action-btn"
+                      title="Reemplazar todas las coincidencias">Todos</button>
+                  </div>
+                </div>
+                <!-- Tiptap Editor Container -->
+                <div id="tiptap-editor" class="tiptap-editor-container"></div>
+                <!-- Subtle Status Bar -->
+                <div id="editor-statusbar" class="editor-statusbar">
+                  <span id="editor-word-count">0 palabras · 0 caracteres</span>
+                  <span class="editor-drop-hint">Arrastra imágenes o .md/.txt aquí</span>
+                </div>
+              </div>
+              <!-- Document TOC Sidebar -->
+              <aside id="editor-toc-sidebar" class="editor-toc-sidebar" aria-label="Índice del documento">
+                <div class="editor-toc-header">
+                  <span class="editor-toc-title">Índice</span>
+                  <span id="editor-toc-count" class="editor-toc-count" title="Títulos en el documento">0</span>
+                </div>
+                <nav id="editor-toc-list" class="editor-toc-list" aria-label="Secciones del apunte"></nav>
+              </aside>
             </div>
           </div>
         </section>
@@ -944,7 +1090,7 @@
             </svg>
             Versión de la aplicación
           </div>
-          <span id="settings-app-version" class="settings-value" style="font-size:0.82rem;">v1.4.9</span>
+          <span id="settings-app-version" class="settings-value" style="font-size:0.82rem;">v1.5.9</span>
         </div>
         <button id="btn-settings-check-update" class="btn-secondary" style="width:100%;">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
